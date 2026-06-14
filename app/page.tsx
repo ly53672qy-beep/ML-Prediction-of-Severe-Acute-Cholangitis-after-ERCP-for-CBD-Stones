@@ -1,0 +1,414 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+type Field = {
+  key:
+    | "tbil"
+    | "plr"
+    | "d_dimer"
+    | "albumin"
+    | "sex"
+    | "pt_inr"
+    | "temperature"
+    | "cbd_diameter";
+  label: string;
+  unit: string;
+  min: number;
+  max: number;
+  step: number;
+  coefficient: number;
+  defaultValue: number;
+  help: string;
+};
+
+const INTERCEPT = -62.67499466010779;
+const THRESHOLD = 0.0718;
+
+const fields: Field[] = [
+  {
+    key: "tbil",
+    label: "总胆红素 TBIL",
+    unit: "umol/L",
+    min: 3,
+    max: 389,
+    step: 1,
+    coefficient: 0.00275333056895658,
+    defaultValue: 45,
+    help: "入院后检测的总胆红素水平。",
+  },
+  {
+    key: "plr",
+    label: "血小板/淋巴细胞比值 PLR",
+    unit: "",
+    min: 49,
+    max: 1217,
+    step: 1,
+    coefficient: 0.001387855577038936,
+    defaultValue: 180,
+    help: "由血小板计数除以淋巴细胞计数得到。",
+  },
+  {
+    key: "d_dimer",
+    label: "D-二聚体",
+    unit: "mg/L",
+    min: 0.05,
+    max: 5.46,
+    step: 0.01,
+    coefficient: 0.291887009481671,
+    defaultValue: 0.8,
+    help: "按原始模型量纲输入检测值。",
+  },
+  {
+    key: "albumin",
+    label: "白蛋白 Albumin",
+    unit: "g/L",
+    min: 26.2,
+    max: 48.3,
+    step: 0.1,
+    coefficient: -0.08209730343503112,
+    defaultValue: 38,
+    help: "白蛋白降低会提高模型估计风险。",
+  },
+  {
+    key: "sex",
+    label: "性别",
+    unit: "",
+    min: 0,
+    max: 1,
+    step: 1,
+    coefficient: 0.6082250652928243,
+    defaultValue: 1,
+    help: "女 = 0，男 = 1。",
+  },
+  {
+    key: "pt_inr",
+    label: "凝血酶原时间国际标准化比值 PT-INR",
+    unit: "",
+    min: 0.85,
+    max: 1.35,
+    step: 0.01,
+    coefficient: 3.139447340494087,
+    defaultValue: 1.05,
+    help: "凝血功能指标，按 PT-INR 输入。",
+  },
+  {
+    key: "temperature",
+    label: "体温",
+    unit: "deg C",
+    min: 36.4,
+    max: 37.9,
+    step: 0.1,
+    coefficient: 1.564964744908773,
+    defaultValue: 37.1,
+    help: "入院或就诊时体温。",
+  },
+  {
+    key: "cbd_diameter",
+    label: "胆总管直径 CBD",
+    unit: "mm",
+    min: 2,
+    max: 24,
+    step: 0.1,
+    coefficient: 0.1054700811378159,
+    defaultValue: 10,
+    help: "影像学测得的胆总管直径。",
+  },
+];
+
+type Values = Record<Field["key"], number>;
+
+function clamp(value: number, field: Field) {
+  return Math.min(field.max, Math.max(field.min, value));
+}
+
+function sigmoid(value: number) {
+  return 1 / (1 + Math.exp(-value));
+}
+
+function formatNumber(value: number, digits = 2) {
+  return new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: digits,
+    minimumFractionDigits: digits,
+  }).format(value);
+}
+
+function formatPercent(value: number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "percent",
+    maximumFractionDigits: 1,
+    minimumFractionDigits: 1,
+  }).format(value);
+}
+
+export default function Home() {
+  const [values, setValues] = useState<Values>(() =>
+    Object.fromEntries(fields.map((field) => [field.key, field.defaultValue])),
+  ) as Values;
+
+  const result = useMemo(() => {
+    const contributions = fields.map((field) => {
+      const value = values[field.key];
+      return {
+        ...field,
+        value,
+        contribution: value * field.coefficient,
+      };
+    });
+    const linearPredictor =
+      INTERCEPT +
+      contributions.reduce((sum, item) => sum + item.contribution, 0);
+    const probability = sigmoid(linearPredictor);
+    return {
+      contributions,
+      linearPredictor,
+      probability,
+      highRisk: probability >= THRESHOLD,
+    };
+  }, [values]);
+
+  const leadingDrivers = [...result.contributions]
+    .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
+    .slice(0, 4);
+
+  return (
+    <main className="min-h-screen bg-[#f7f7f2] text-[#202322]">
+      <section className="border-b border-[#d7d8cf] bg-[#fdfdf9]">
+        <div className="mx-auto grid max-w-7xl gap-8 px-5 py-8 md:grid-cols-[1.1fr_0.9fr] md:px-8 lg:px-10">
+          <div className="flex flex-col justify-between gap-7">
+            <div>
+              <p className="text-sm font-semibold uppercase text-[#68766a]">
+                Choledocholithiasis severity calculator
+              </p>
+              <h1 className="mt-3 max-w-3xl text-3xl font-semibold leading-tight md:text-5xl">
+                胆总管结石患者重症急性胆管炎风险计算器
+              </h1>
+              <p className="mt-4 max-w-3xl text-base leading-7 text-[#4d5550]">
+                输入 8 项临床和实验室变量，基于本研究的 nomogram/logistic
+                回归模型估计患者进展为重症急性胆管炎的概率。
+              </p>
+            </div>
+            <div className="grid gap-3 text-sm text-[#4d5550] sm:grid-cols-3">
+              <div className="border-l-4 border-[#2f6f73] bg-[#eef5f2] px-4 py-3">
+                <span className="block text-lg font-semibold text-[#203735]">
+                  8
+                </span>
+                个预测变量
+              </div>
+              <div className="border-l-4 border-[#bd6b2f] bg-[#fbf0e7] px-4 py-3">
+                <span className="block text-lg font-semibold text-[#3f2a1e]">
+                  {formatPercent(THRESHOLD)}
+                </span>
+                Youden 截断值
+              </div>
+              <div className="border-l-4 border-[#6750a4] bg-[#f1eef8] px-4 py-3">
+                <span className="block text-lg font-semibold text-[#30264c]">
+                  0.715
+                </span>
+                内部验证 AUC
+              </div>
+            </div>
+          </div>
+
+          <div className="result-panel">
+            <p className="text-sm font-medium text-[#5c655e]">
+              估计发生概率
+            </p>
+            <div className="mt-3 flex items-end gap-3">
+              <span className="text-6xl font-semibold leading-none">
+                {formatPercent(result.probability)}
+              </span>
+              <span
+                className={`mb-2 rounded-full px-3 py-1 text-sm font-semibold ${
+                  result.highRisk
+                    ? "bg-[#7d2f2b] text-white"
+                    : "bg-[#2f6f50] text-white"
+                }`}
+              >
+                {result.highRisk ? "高风险" : "较低风险"}
+              </span>
+            </div>
+            <div className="mt-6 h-3 overflow-hidden rounded-full bg-[#dedfd6]">
+              <div
+                className={`h-full rounded-full ${
+                  result.highRisk ? "bg-[#b34b3d]" : "bg-[#2f7c68]"
+                }`}
+                style={{
+                  width: `${Math.min(100, Math.max(2, result.probability * 100))}%`,
+                }}
+              />
+            </div>
+            <div className="mt-4 flex justify-between text-xs text-[#626b65]">
+              <span>0%</span>
+              <span>截断值 {formatPercent(THRESHOLD)}</span>
+              <span>100%</span>
+            </div>
+            <p className="mt-6 text-sm leading-6 text-[#4f5852]">
+              Logistic 线性预测值 = {formatNumber(result.linearPredictor, 3)}。
+              当估计概率达到或超过 {formatPercent(THRESHOLD)}
+              时，模型判定为高风险。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto grid max-w-7xl gap-6 px-5 py-6 md:grid-cols-[minmax(0,1fr)_360px] md:px-8 lg:px-10">
+        <div className="tool-surface">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#d8dbd1] px-5 py-4">
+            <h2 className="text-lg font-semibold">患者变量</h2>
+            <button
+              className="command-button"
+              type="button"
+              onClick={() =>
+                setValues(
+                  Object.fromEntries(
+                    fields.map((field) => [field.key, field.defaultValue]),
+                  ) as Values,
+                )
+              }
+            >
+              重置
+            </button>
+          </div>
+
+          <div className="grid gap-4 p-5 lg:grid-cols-2">
+            {fields.map((field) => {
+              const value = values[field.key];
+              return (
+                <label className="input-row" key={field.key}>
+                  <span className="flex items-start justify-between gap-4">
+                    <span>
+                      <span className="block font-semibold">{field.label}</span>
+                      <span className="mt-1 block text-xs text-[#667069]">
+                        {field.help}
+                      </span>
+                    </span>
+                    <span className="value-badge">
+                      {field.key === "sex"
+                        ? value === 1
+                          ? "男"
+                          : "女"
+                        : `${formatNumber(value, field.step < 1 ? 2 : 0)} ${field.unit}`}
+                    </span>
+                  </span>
+                  {field.key === "sex" ? (
+                    <span className="segmented-control">
+                      <button
+                        className={value === 0 ? "active" : ""}
+                        type="button"
+                        onClick={() =>
+                          setValues((current) => ({ ...current, sex: 0 }))
+                        }
+                      >
+                        女
+                      </button>
+                      <button
+                        className={value === 1 ? "active" : ""}
+                        type="button"
+                        onClick={() =>
+                          setValues((current) => ({ ...current, sex: 1 }))
+                        }
+                      >
+                        男
+                      </button>
+                    </span>
+                  ) : (
+                    <span className="mt-4 grid grid-cols-[1fr_96px] gap-3">
+                      <input
+                        aria-label={field.label}
+                        max={field.max}
+                        min={field.min}
+                        onChange={(event) =>
+                          setValues((current) => ({
+                            ...current,
+                            [field.key]: clamp(
+                              Number(event.target.value),
+                              field,
+                            ),
+                          }))
+                        }
+                        step={field.step}
+                        type="range"
+                        value={value}
+                      />
+                      <input
+                        aria-label={`${field.label} numeric value`}
+                        className="numeric-input"
+                        max={field.max}
+                        min={field.min}
+                        onChange={(event) =>
+                          setValues((current) => ({
+                            ...current,
+                            [field.key]: clamp(
+                              Number(event.target.value),
+                              field,
+                            ),
+                          }))
+                        }
+                        step={field.step}
+                        type="number"
+                        value={value}
+                      />
+                    </span>
+                  )}
+                </label>
+              );
+            })}
+          </div>
+        </div>
+
+        <aside className="space-y-6">
+          <div className="tool-surface">
+            <div className="border-b border-[#d8dbd1] px-5 py-4">
+              <h2 className="text-lg font-semibold">主要贡献项</h2>
+            </div>
+            <div className="space-y-4 p-5">
+              {leadingDrivers.map((item) => (
+                <div key={item.key}>
+                  <div className="mb-2 flex justify-between gap-3 text-sm">
+                    <span className="font-medium">{item.label}</span>
+                    <span
+                      className={
+                        item.contribution >= 0
+                          ? "text-[#8a402d]"
+                          : "text-[#2f6f50]"
+                      }
+                    >
+                      {item.contribution >= 0 ? "+" : ""}
+                      {formatNumber(item.contribution, 2)}
+                    </span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-[#e1e2d9]">
+                    <div
+                      className={
+                        item.contribution >= 0
+                          ? "h-full bg-[#bd6b2f]"
+                          : "h-full bg-[#2f7c68]"
+                      }
+                      style={{
+                        width: `${Math.min(100, Math.abs(item.contribution) * 16)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="tool-surface p-5 text-sm leading-6 text-[#4c554f]">
+            <h2 className="mb-3 text-lg font-semibold text-[#202322]">
+              模型说明
+            </h2>
+            <p>
+              计算公式：probability = 1 / (1 + exp(-LP))，LP 为截距加上各变量输入值与
+              nomogram 系数乘积之和。
+            </p>
+            <p className="mt-3">
+              本工具用于研究展示和论文支持，不能替代临床判断、当地诊疗规范或前瞻性验证。
+            </p>
+          </div>
+        </aside>
+      </section>
+    </main>
+  );
+}

@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>重症急性胆管炎风险计算器</title>
+    <meta
+      name="description"
+      content="胆总管结石患者进展为重症急性胆管炎的 nomogram 在线风险计算器。"
+    />
+    <style>
+      :root {
+        --bg: #f7f7f2;
+        --paper: #fdfdf9;
+        --ink: #202322;
+        --muted: #4d5550;
+        --line: #d7d8cf;
+        --green: #2f6f73;
+        --green-dark: #203735;
+        --red: #7d2f2b;
+        --orange: #bd6b2f;
+        --purple: #6750a4;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: Arial, "Microsoft YaHei", "PingFang SC", sans-serif;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      .hero {
+        border-bottom: 1px solid var(--line);
+        background: var(--paper);
+      }
+
+      .hero-inner,
+      .workspace {
+        width: min(100%, 1240px);
+        margin: 0 auto;
+        padding: 28px 20px;
+      }
+
+      .hero-inner {
+        display: grid;
+        gap: 28px;
+      }
+
+      .eyebrow {
+        margin: 0;
+        color: #68766a;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        max-width: 820px;
+        margin: 12px 0 0;
+        font-size: clamp(32px, 6vw, 56px);
+        line-height: 1.08;
+        letter-spacing: 0;
+      }
+
+      .intro {
+        max-width: 760px;
+        margin: 18px 0 0;
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1.8;
+      }
+
+      .stats {
+        display: grid;
+        gap: 12px;
+        margin-top: 28px;
+      }
+
+      .stat {
+        border-left: 4px solid var(--green);
+        background: #eef5f2;
+        padding: 14px 16px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .stat strong {
+        display: block;
+        color: var(--green-dark);
+        font-size: 20px;
+      }
+
+      .stat:nth-child(2) {
+        border-color: var(--orange);
+        background: #fbf0e7;
+      }
+
+      .stat:nth-child(2) strong {
+        color: #3f2a1e;
+      }
+
+      .stat:nth-child(3) {
+        border-color: var(--purple);
+        background: #f1eef8;
+      }
+
+      .stat:nth-child(3) strong {
+        color: #30264c;
+      }
+
+      .panel,
+      .surface,
+      .field {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--paper);
+        box-shadow: 0 12px 30px rgb(60 64 55 / 8%);
+      }
+
+      .panel {
+        padding: 24px;
+      }
+
+      .prob-label {
+        margin: 0;
+        color: #5c655e;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .prob-row {
+        display: flex;
+        align-items: end;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 12px;
+      }
+
+      .probability {
+        font-size: clamp(54px, 11vw, 72px);
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .badge {
+        margin-bottom: 8px;
+        border-radius: 999px;
+        background: #2f6f50;
+        color: #fff;
+        padding: 7px 12px;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .badge.high {
+        background: var(--red);
+      }
+
+      .bar {
+        height: 12px;
+        margin-top: 26px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: #dedfd6;
+      }
+
+      .bar-fill {
+        height: 100%;
+        min-width: 2%;
+        border-radius: inherit;
+        background: #2f7c68;
+      }
+
+      .bar-fill.high {
+        background: #b34b3d;
+      }
+
+      .scale {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 12px;
+        color: #626b65;
+        font-size: 12px;
+      }
+
+      .note {
+        margin: 22px 0 0;
+        color: #4f5852;
+        font-size: 14px;
+        line-height: 1.7;
+      }
+
+      .workspace {
+        display: grid;
+        gap: 24px;
+      }
+
+      .surface-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        border-bottom: 1px solid #d8dbd1;
+        padding: 16px 20px;
+      }
+
+      h2 {
+        margin: 0;
+        font-size: 19px;
+      }
+
+      .reset {
+        min-height: 38px;
+        border: 1px solid #b9bdb3;
+        border-radius: 6px;
+        background: #fff;
+        color: #26302b;
+        cursor: pointer;
+        font-weight: 700;
+        padding: 0 14px;
+      }
+
+      .reset:hover {
+        background: #f2f4ed;
+      }
+
+      .fields {
+        display: grid;
+        gap: 16px;
+        padding: 20px;
+      }
+
+      .field {
+        display: block;
+        min-height: 154px;
+        background: #fff;
+        padding: 16px;
+        box-shadow: none;
+      }
+
+      .field-top {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .field-name {
+        display: block;
+        font-weight: 700;
+      }
+
+      .help {
+        display: block;
+        margin-top: 6px;
+        color: #667069;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      .value {
+        min-width: 88px;
+        max-width: 132px;
+        align-self: start;
+        border-radius: 999px;
+        background: #eef5f2;
+        color: var(--green-dark);
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.35;
+        padding: 7px 10px;
+        text-align: center;
+      }
+
+      .control-row {
+        display: grid;
+        grid-template-columns: 1fr 96px;
+        gap: 12px;
+        margin-top: 18px;
+      }
+
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--green);
+      }
+
+      input[type="number"] {
+        min-height: 38px;
+        width: 96px;
+        border: 1px solid #c1c5bc;
+        border-radius: 6px;
+        background: #fbfcf7;
+        color: var(--ink);
+        padding: 0 9px;
+      }
+
+      .segmented {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        min-height: 42px;
+        margin-top: 18px;
+        border: 1px solid #c7cbc1;
+        border-radius: 7px;
+        background: #eef0e8;
+        padding: 4px;
+      }
+
+      .segmented button {
+        border: 0;
+        border-radius: 5px;
+        background: transparent;
+        color: #4b554f;
+        cursor: pointer;
+        font-weight: 700;
+      }
+
+      .segmented button.active {
+        background: var(--green);
+        color: #fff;
+      }
+
+      .side {
+        display: grid;
+        gap: 24px;
+        align-content: start;
+      }
+
+      .contributors {
+        padding: 20px;
+      }
+
+      .driver {
+        margin-bottom: 18px;
+      }
+
+      .driver:last-child {
+        margin-bottom: 0;
+      }
+
+      .driver-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 8px;
+        font-size: 14px;
+      }
+
+      .driver-value {
+        color: #8a402d;
+      }
+
+      .driver-value.negative {
+        color: #2f6f50;
+      }
+
+      .driver-track {
+        height: 8px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: #e1e2d9;
+      }
+
+      .driver-fill {
+        height: 100%;
+        background: var(--orange);
+      }
+
+      .driver-fill.negative {
+        background: #2f7c68;
+      }
+
+      .model-note {
+        padding: 20px;
+        color: #4c554f;
+        font-size: 14px;
+        line-height: 1.75;
+      }
+
+      .model-note p {
+        margin: 12px 0 0;
+      }
+
+      .model-note p:first-of-type {
+        margin-top: 14px;
+      }
+
+      @media (min-width: 700px) {
+        .stats {
+          grid-template-columns: repeat(3, 1fr);
+        }
+
+        .fields {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (min-width: 960px) {
+        .hero-inner {
+          grid-template-columns: 1.1fr 0.9fr;
+          padding: 34px 32px;
+        }
+
+        .workspace {
+          grid-template-columns: minmax(0, 1fr) 360px;
+          padding: 28px 32px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <div class="hero-inner">
+          <div>
+            <p class="eyebrow">Choledocholithiasis severity calculator</p>
+            <h1>胆总管结石患者重症急性胆管炎风险计算器</h1>
+            <p class="intro">
+              输入 8 项临床和实验室变量，基于本研究的 nomogram/logistic
+              回归模型估计患者进展为重症急性胆管炎的概率。
+            </p>
+            <div class="stats" aria-label="模型摘要">
+              <div class="stat"><strong>8</strong>个预测变量</div>
+              <div class="stat"><strong id="thresholdStat">7.2%</strong>Youden 截断值</div>
+              <div class="stat"><strong>0.715</strong>内部验证 AUC</div>
+            </div>
+          </div>
+
+          <section class="panel" aria-live="polite">
+            <p class="prob-label">估计发生概率</p>
+            <div class="prob-row">
+              <div class="probability" id="probability">0.0%</div>
+              <div class="badge" id="riskBadge">较低风险</div>
+            </div>
+            <div class="bar"><div class="bar-fill" id="riskBar"></div></div>
+            <div class="scale">
+              <span>0%</span>
+              <span id="thresholdLabel">截断值 7.2%</span>
+              <span>100%</span>
+            </div>
+            <p class="note" id="linearNote"></p>
+          </section>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <section class="surface">
+          <div class="surface-header">
+            <h2>患者变量</h2>
+            <button class="reset" type="button" id="resetButton">重置</button>
+          </div>
+          <div class="fields" id="fields"></div>
+        </section>
+
+        <aside class="side">
+          <section class="surface">
+            <div class="surface-header"><h2>主要贡献项</h2></div>
+            <div class="contributors" id="contributors"></div>
+          </section>
+
+          <section class="surface model-note">
+            <h2>模型说明</h2>
+            <p>
+              计算公式：probability = 1 / (1 + exp(-LP))，LP 为截距加上各变量输入值与
+              nomogram 系数乘积之和。
+            </p>
+            <p>
+              本工具用于研究展示和论文支持，不能替代临床判断、当地诊疗规范或前瞻性验证。
+            </p>
+          </section>
+        </aside>
+      </section>
+    </main>
+
+    <script>
+      const INTERCEPT = -62.67499466010779;
+      const THRESHOLD = 0.0718;
+
+      const fields = [
+        {
+          key: "tbil",
+          label: "总胆红素 TBIL",
+          unit: "umol/L",
+          min: 3,
+          max: 389,
+          step: 1,
+          coefficient: 0.00275333056895658,
+          defaultValue: 45,
+          help: "入院后检测的总胆红素水平。",
+        },
+        {
+          key: "plr",
+          label: "血小板/淋巴细胞比值 PLR",
+          unit: "",
+          min: 49,
+          max: 1217,
+          step: 1,
+          coefficient: 0.001387855577038936,
+          defaultValue: 180,
+          help: "由血小板计数除以淋巴细胞计数得到。",
+        },
+        {
+          key: "d_dimer",
+          label: "D-二聚体",
+          unit: "mg/L",
+          min: 0.05,
+          max: 5.46,
+          step: 0.01,
+          coefficient: 0.291887009481671,
+          defaultValue: 0.8,
+          help: "按原始模型量纲输入检测值。",
+        },
+        {
+          key: "albumin",
+          label: "白蛋白 Albumin",
+          unit: "g/L",
+          min: 26.2,
+          max: 48.3,
+          step: 0.1,
+          coefficient: -0.08209730343503112,
+          defaultValue: 38,
+          help: "白蛋白降低会提高模型估计风险。",
+        },
+        {
+          key: "sex",
+          label: "性别",
+          unit: "",
+          min: 0,
+          max: 1,
+          step: 1,
+          coefficient: 0.6082250652928243,
+          defaultValue: 1,
+          help: "女 = 0，男 = 1。",
+        },
+        {
+          key: "pt_inr",
+          label: "凝血酶原时间国际标准化比值 PT-INR",
+          unit: "",
+          min: 0.85,
+          max: 1.35,
+          step: 0.01,
+          coefficient: 3.139447340494087,
+          defaultValue: 1.05,
+          help: "凝血功能指标，按 PT-INR 输入。",
+        },
+        {
+          key: "temperature",
+          label: "体温",
+          unit: "deg C",
+          min: 36.4,
+          max: 37.9,
+          step: 0.1,
+          coefficient: 1.564964744908773,
+          defaultValue: 37.1,
+          help: "入院或就诊时体温。",
+        },
+        {
+          key: "cbd_diameter",
+          label: "胆总管直径 CBD",
+          unit: "mm",
+          min: 2,
+          max: 24,
+          step: 0.1,
+          coefficient: 0.1054700811378159,
+          defaultValue: 10,
+          help: "影像学测得的胆总管直径。",
+        },
+      ];
+
+      let values = Object.fromEntries(fields.map((field) => [field.key, field.defaultValue]));
+
+      const formatPercent = (value) =>
+        new Intl.NumberFormat("zh-CN", {
+          style: "percent",
+          maximumFractionDigits: 1,
+          minimumFractionDigits: 1,
+        }).format(value);
+
+      const formatNumber = (value, digits = 2) =>
+        new Intl.NumberFormat("zh-CN", {
+          maximumFractionDigits: digits,
+          minimumFractionDigits: digits,
+        }).format(value);
+
+      const clamp = (value, field) => Math.min(field.max, Math.max(field.min, value));
+      const sigmoid = (value) => 1 / (1 + Math.exp(-value));
+
+      function calculate() {
+        const contributions = fields.map((field) => ({
+          ...field,
+          value: values[field.key],
+          contribution: values[field.key] * field.coefficient,
+        }));
+        const linearPredictor =
+          INTERCEPT + contributions.reduce((sum, item) => sum + item.contribution, 0);
+        const probability = sigmoid(linearPredictor);
+        return {
+          contributions,
+          linearPredictor,
+          probability,
+          highRisk: probability >= THRESHOLD,
+        };
+      }
+
+      function renderFields() {
+        const root = document.getElementById("fields");
+        root.innerHTML = "";
+
+        fields.forEach((field) => {
+          const item = document.createElement("label");
+          item.className = "field";
+          item.innerHTML = `
+            <span class="field-top">
+              <span>
+                <span class="field-name">${field.label}</span>
+                <span class="help">${field.help}</span>
+              </span>
+              <span class="value" id="value-${field.key}"></span>
+            </span>
+          `;
+
+          if (field.key === "sex") {
+            const segmented = document.createElement("span");
+            segmented.className = "segmented";
+            segmented.innerHTML = `
+              <button type="button" data-sex="0">女</button>
+              <button type="button" data-sex="1">男</button>
+            `;
+            segmented.querySelectorAll("button").forEach((button) => {
+              button.addEventListener("click", () => {
+                values.sex = Number(button.dataset.sex);
+                update();
+              });
+            });
+            item.appendChild(segmented);
+          } else {
+            const row = document.createElement("span");
+            row.className = "control-row";
+            row.innerHTML = `
+              <input aria-label="${field.label}" type="range" min="${field.min}" max="${field.max}" step="${field.step}" value="${values[field.key]}" />
+              <input aria-label="${field.label} 数值" type="number" min="${field.min}" max="${field.max}" step="${field.step}" value="${values[field.key]}" />
+            `;
+            const [range, number] = row.querySelectorAll("input");
+            [range, number].forEach((input) => {
+              input.addEventListener("input", () => {
+                values[field.key] = clamp(Number(input.value), field);
+                update();
+              });
+            });
+            item.appendChild(row);
+          }
+
+          root.appendChild(item);
+        });
+      }
+
+      function updateFieldDisplays() {
+        fields.forEach((field) => {
+          const valueNode = document.getElementById(`value-${field.key}`);
+          const value = values[field.key];
+          valueNode.textContent =
+            field.key === "sex"
+              ? value === 1
+                ? "男"
+                : "女"
+              : `${formatNumber(value, field.step < 1 ? 2 : 0)} ${field.unit}`.trim();
+
+          const fieldNode = valueNode.closest(".field");
+          if (field.key === "sex") {
+            fieldNode.querySelectorAll("button").forEach((button) => {
+              button.classList.toggle("active", Number(button.dataset.sex) === value);
+            });
+          } else {
+            fieldNode.querySelectorAll("input").forEach((input) => {
+              input.value = value;
+            });
+          }
+        });
+      }
+
+      function updateResult() {
+        const result = calculate();
+        const percent = formatPercent(result.probability);
+        const badge = document.getElementById("riskBadge");
+        const bar = document.getElementById("riskBar");
+
+        document.getElementById("probability").textContent = percent;
+        badge.textContent = result.highRisk ? "高风险" : "较低风险";
+        badge.classList.toggle("high", result.highRisk);
+        bar.classList.toggle("high", result.highRisk);
+        bar.style.width = `${Math.min(100, Math.max(2, result.probability * 100))}%`;
+        document.getElementById("linearNote").textContent =
+          `Logistic 线性预测值 = ${formatNumber(result.linearPredictor, 3)}。` +
+          `当估计概率达到或超过 ${formatPercent(THRESHOLD)} 时，模型判定为高风险。`;
+
+        const contributors = [...result.contributions]
+          .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
+          .slice(0, 4);
+
+        document.getElementById("contributors").innerHTML = contributors
+          .map((item) => {
+            const negative = item.contribution < 0;
+            const signed = `${item.contribution >= 0 ? "+" : ""}${formatNumber(item.contribution, 2)}`;
+            const width = Math.min(100, Math.abs(item.contribution) * 16);
+            return `
+              <div class="driver">
+                <div class="driver-row">
+                  <strong>${item.label}</strong>
+                  <span class="driver-value ${negative ? "negative" : ""}">${signed}</span>
+                </div>
+                <div class="driver-track">
+                  <div class="driver-fill ${negative ? "negative" : ""}" style="width: ${width}%"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      function update() {
+        updateFieldDisplays();
+        updateResult();
+      }
+
+      document.getElementById("thresholdStat").textContent = formatPercent(THRESHOLD);
+      document.getElementById("thresholdLabel").textContent = `截断值 ${formatPercent(THRESHOLD)}`;
+      document.getElementById("resetButton").addEventListener("click", () => {
+        values = Object.fromEntries(fields.map((field) => [field.key, field.defaultValue]));
+        update();
+      });
+
+      renderFields();
+      update();
+    </script>
+  </body>
+</html>

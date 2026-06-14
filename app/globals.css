@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f7f7f2;
+  --foreground: #202322;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--background);
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family:
+    Arial,
+    "Microsoft YaHei",
+    "PingFang SC",
+    sans-serif;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.result-panel,
+.tool-surface {
+  border: 1px solid #d7d8cf;
+  border-radius: 8px;
+  background: #fdfdf9;
+  box-shadow: 0 12px 30px rgb(60 64 55 / 8%);
+}
+
+.command-button {
+  min-height: 38px;
+  border: 1px solid #b9bdb3;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #26302b;
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0 14px;
+}
+
+.command-button:hover {
+  background: #f2f4ed;
+}
+
+.input-row {
+  display: block;
+  min-height: 148px;
+  border: 1px solid #d8dbd1;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 16px;
+}
+
+.value-badge {
+  min-width: 88px;
+  max-width: 128px;
+  border-radius: 999px;
+  background: #eef5f2;
+  color: #203735;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  padding: 7px 10px;
+  text-align: center;
+  white-space: normal;
+}
+
+.numeric-input {
+  min-height: 38px;
+  width: 96px;
+  border: 1px solid #c1c5bc;
+  border-radius: 6px;
+  background: #fbfcf7;
+  color: #202322;
+  padding: 0 9px;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: #2f6f73;
+}
+
+.segmented-control {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 18px;
+  min-height: 42px;
+  border: 1px solid #c7cbc1;
+  border-radius: 7px;
+  background: #eef0e8;
+  padding: 4px;
+}
+
+.segmented-control button {
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #4b554f;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.segmented-control button.active {
+  background: #2f6f73;
+  color: #ffffff;
+}
+
+@media (max-width: 640px) {
+  .result-panel {
+    padding: 20px;
+  }
+
+  .input-row {
+    min-height: 168px;
+  }
+}
+
+@media (min-width: 641px) {
+  .result-panel {
+    padding: 28px;
+  }
+}
